@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.OpModes.Autos;
 
-import static com.pedropathing.api.Paths.line;
-
+import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -12,48 +11,71 @@ import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
-import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Masq;
-import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "ShootPreloadsandPark")
+@Autonomous(name = "ParkFromShoot")
 public class ShootPreloadsandPark extends CommandOpMode {
+
     private Follower follower;
     private Masq robot;
+    private Pose parkPose = new Pose(-87, -45, 0);
+
+    private Path parkPath = Paths.through(
+            Pose.zero(),
+            new Pose(-32, -32, 0),
+            parkPose
+    ).linear(0, 0);
+
+    private boolean scheduled = false;
 
 
     @Override
     public void initialize() {
         follower = Constants.create(hardwareMap);
-        robot = new Masq(hardwareMap, telemetry);
+        robot = new Masq(hardwareMap, telemetry, false);
 
         follower.setPose(Pose.zero());
+    }
 
-        Path leftaftershot = line(Pose.zero(), new Pose(0, -24, 0)).constant(0);
-        Path park = line(new Pose(0, -24, 0), new Pose(-101, -24, 0)).constant(0);
-
-        schedule(new SequentialCommandGroup(
-                new InstantCommand(()-> robot.shooter.setVelocity(1200)),
-                new InstantCommand(()->robot.intake.setTransfer(-1)),
-                new WaitCommand(5000),
-
-                new InstantCommand(()->robot.intake.setIntake(1)),
-                new InstantCommand(()->robot.intake.setTransfer(1)),
-                new WaitCommand(7000),
-
-                new InstantCommand(()-> robot.shooter.stop()),
-                new InstantCommand(()->robot.intake.setIntake(0)),
-                new InstantCommand(()->robot.intake.setTransfer(0)),
-
-                new FollowPathCommand(follower, leftaftershot),
-                new FollowPathCommand(follower, park)
-        ));
+    @Override
+    public void initialize_loop() {
+        follower.update();
+        telemetry.addData("X (in)", "%.2f", follower.pose().x());
+        telemetry.addData("Y (in)", "%.2f", follower.pose().y());
+        telemetry.addData("Heading (°)", "%.2f°", Math.toDegrees(follower.pose().heading()));
+        telemetry.update();
     }
 
     @Override
     public void run() {
+        if (!scheduled) {
+            schedule(new SequentialCommandGroup(
+
+                    new InstantCommand(() -> robot.shooter.setVelocity(1250)),
+                    new WaitCommand(2000),
+
+                    new InstantCommand(() -> robot.gate.open()),
+                    new InstantCommand(() -> robot.intake.setIntake(1.0)),
+                    new InstantCommand(() -> robot.transfer.setTransfer(1.0)),
+                    new WaitCommand(3500),
+                    new InstantCommand(() -> robot.gate.close()),
+                    new InstantCommand(() -> robot.shooter.stop()),
+                    new InstantCommand(() -> robot.intake.setIntake(0)),
+                    new InstantCommand(() -> robot.transfer.setTransfer(0)),
+
+
+                    new FollowPathCommand(follower, parkPath),
+                    new InstantCommand(() -> follower.hold(parkPose))
+            ));
+            scheduled = true;
+        }
         super.run();
         follower.update();
+
+        telemetry.addData("X (in)", "%.2f", follower.pose().x());
+        telemetry.addData("Y (in)", "%.2f", follower.pose().y());
+        telemetry.addData("Heading (°)", "%.2f°", Math.toDegrees(follower.pose().heading()));
+        telemetry.update();
     }
 }

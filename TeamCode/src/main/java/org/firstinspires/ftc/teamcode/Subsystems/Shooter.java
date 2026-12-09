@@ -17,8 +17,8 @@ public class Shooter extends SubsystemBase {
 
 
     public Shooter(final HardwareMap hMap, final String name, Telemetry telemetry) {
-        shooter_left = new MotorEx(hMap, "shooterOne", Motor.GoBILDA.BARE);
-        shooter_right = new MotorEx(hMap, "shooterTwo", Motor.GoBILDA.BARE);
+        shooter_left = new MotorEx(hMap, "shooter_left", Motor.GoBILDA.BARE);
+        shooter_right = new MotorEx(hMap, "shooter_right", Motor.GoBILDA.BARE);
 
         shooter_left.setInverted(true);
 
@@ -27,25 +27,39 @@ public class Shooter extends SubsystemBase {
 
         this.telemetry = telemetry;
     }
-@Config
-@Configurable
-    private static class Profile {
-        final double rpm, kPL, kSL, kVL, kPR, kSR, kVR, kDL, kDR;
-        Profile(double rpm, double kPL, double kSL, double kVL, double kPR, double kSR, double kVR, double kDL, double kDR) {
-            this.rpm = rpm; this.kPL = kPL; this.kSL = kSL; this.kVL = kVL; this.kPR = kPR; this.kSR = kSR; this.kVR = kVR; this.kDL = kDL; this.kDR = kDR;
+    @Config
+    @Configurable
+    public static class Profile {
+        public double rpm;
+        public double kPL, kIL, kDL, kSL, kVL;
+        public double kPR, kIR, kDR, kSR, kVR;
+
+        public Profile(double rpm,
+                       double kPL, double kIL, double kDL, double kSL, double kVL,
+                       double kPR, double kIR, double kDR, double kSR, double kVR) {
+            this.rpm = rpm;
+            this.kPL = kPL;
+            this.kIL = kIL;
+            this.kDL = kDL;
+            this.kSL = kSL;
+            this.kVL = kVL;
+            this.kPR = kPR;
+            this.kIR = kIR;
+            this.kDR = kDR;
+            this.kSR = kSR;
+            this.kVR = kVR;
         }
     }
 
     public static Profile[] tuningValues = {
-            new Profile(1150,  10, 0, 1.55, 10, 0, 1.55, 0, 0),
-            new Profile(1250,  10, 0, 3, 10, 0, 3, 0, 0),
-            new Profile(1350,  10, 0, 1.55, 10, 0, 1.55, 0, 0),
+            new Profile(1150,  0, 0, 0, 0, 1.55, 0, 0, 0, 0, 1.55),
+            new Profile(1250,  0.5, 0, 0.1, 0, 2.2, 0.5, 0, 0.1, 0, 2.2),
+            new Profile(1350,  0, 0, 0, 0, 1.55, 0, 0, 0, 0, 1.55),
 
-            new Profile(1400,  10, 0, 1.55, 10, 0, 1.55, 0, 0),
-            new Profile(1500,  10, 0, 1.55, 10, 0, 1.55, 0, 0),
-            new Profile(1600,  10, 0, 1.55, 10, 0, 1.55, 0, 0),
+            new Profile(1400,  0, 0, 0, 0, 1.55, 0, 0, 0, 0, 1.55),
+            new Profile(1500,  0.5, 0, 0.1, 0, 2.2, 0.5, 0, 0.1, 0, 2.2),
+            new Profile(1600,  0, 0, 0, 0, 1.55, 0, 0, 0, 0, 1.55),
     };
-
     private double targetRpm = 0;
 
 
@@ -58,8 +72,8 @@ public class Shooter extends SubsystemBase {
         if (shootercoeff==null){shootercoeff=tuningValues[0];}
         shooter_left.setRunMode(Motor.RunMode.VelocityControl);
         shooter_right.setRunMode(Motor.RunMode.VelocityControl);
-        shooter_left.setVeloCoefficients(shootercoeff.kPL, 0, shootercoeff.kDL);
-        shooter_right.setVeloCoefficients(shootercoeff.kPR, 0, shootercoeff.kDR);
+        shooter_left.setVeloCoefficients(shootercoeff.kPL, shootercoeff.kIL, shootercoeff.kDL);
+        shooter_right.setVeloCoefficients(shootercoeff.kPR, shootercoeff.kIR, shootercoeff.kDR);
         shooter_left.setFeedforwardCoefficients(shootercoeff.kSL, shootercoeff.kVL);
         shooter_right.setFeedforwardCoefficients(shootercoeff.kSR, shootercoeff.kVR);
         targetRpm = rpm;
@@ -77,17 +91,33 @@ public class Shooter extends SubsystemBase {
 
             shooter_left.setVelocity(tps);
             shooter_right.setVelocity(tps);
-            telemetry.addData("left pos", shooter_left.getCurrentPosition());
-            telemetry.addData("right pos", shooter_right.getCurrentPosition());
             telemetry.addData("raw vel right", shooter_right.getVelocity());
             telemetry.addData("current right rpm", currentrightrpm);
             telemetry.addData("current left rpm", currentleftrpm);
             telemetry.addData("current power left", currentpowerleft);
             telemetry.addData("current power right", currentpowerright);
             telemetry.addData("targetrpm", targetRpm);
-            telemetry.update();
         }}
 
+
+    public double getTargetRpm() {
+        return targetRpm;
+    }
+
+    public double getCurrentLeftRpm() {
+        return shooter_left.getCorrectedVelocity() * 60.0 / shooter_left.getCPR();
+    }
+
+    public double getCurrentRightRpm() {
+        return shooter_right.getCorrectedVelocity() * 60.0 / shooter_right.getCPR();
+    }
+
+    public boolean isSpeedStable(double requiredRpm, double toleranceRpm) {
+        if (requiredRpm <= 0) return false;
+        double leftDiff = Math.abs(getCurrentLeftRpm() - requiredRpm);
+        double rightDiff = Math.abs(getCurrentRightRpm() - requiredRpm);
+        return leftDiff <= toleranceRpm && rightDiff <= toleranceRpm;
+    }
 
     public void stop() {
         targetRpm = 0;
