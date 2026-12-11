@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
+import com.bylazar.configurables.annotations.Configurable;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.StartEndCommand;
@@ -37,7 +39,8 @@ Motors:
  */
 
 
-
+@Config
+@Configurable
 public class Controls {
     private final GamepadEx driver1;
     private final GamepadEx driver2;
@@ -53,8 +56,8 @@ public class Controls {
     private final boolean colorsensor = true;
     private final Trigger colorsensormaybe;
 
-    private double shooter_rpm_pollon = 1250;
-    private double shooter_rpm_nectar = 1500;
+    private static double shooter_rpm_pollon = 2200;
+    private static double shooter_rpm_nectar = 3350;
 
     private final Trigger shooterspeedup;
     private final Trigger shooterspeeddown;

@@ -39,6 +39,7 @@ public class TuneTests extends CommandOpMode {
     public void initialize() {
         follower = Constants.create(hardwareMap);
         robot = new Masq(hardwareMap, telemetry, false);
+        telemetry = robot.telemetry;
         follower.setPose(Pose.zero());
 
     }

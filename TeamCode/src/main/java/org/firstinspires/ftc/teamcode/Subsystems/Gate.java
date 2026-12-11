@@ -8,13 +8,12 @@ public class Gate {
     private final ServoEx gate;
 
     private static final double closed = 0.85;
-    private static final double open = 0.4;
+    private static final double open = 0.5;
 
     private boolean isClosed = true;
 
     public Gate(final HardwareMap hardwareMap, final String name) {
         gate = new ServoEx(hardwareMap, "gate");
-        gate.set(closed);
     }
 
     public void toggle() {

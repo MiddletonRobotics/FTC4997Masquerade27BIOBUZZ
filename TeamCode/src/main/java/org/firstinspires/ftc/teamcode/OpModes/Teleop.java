@@ -20,6 +20,7 @@ public class Teleop extends CommandOpMode {
     @Override
     public void initialize() {
         robot = new Masq(hardwareMap, telemetry);
+        telemetry = robot.telemetry;
         driver1 = new GamepadEx(gamepad1);
         driver2 = new GamepadEx(gamepad2);
 
@@ -31,7 +32,6 @@ public class Teleop extends CommandOpMode {
     
     @Override
     public void run() {
-        telemetry.addData("hello", true);
         super.run();
         telemetry.update();
     }
