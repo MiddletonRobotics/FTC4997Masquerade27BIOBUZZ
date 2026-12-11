@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.autonomous;
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
-import com.bylazar.telemetry.PanelsTelemetry;
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -14,12 +11,14 @@ import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
+import org.firstinspires.ftc.teamcode.subsystems.Masq;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 @Autonomous(name = "TunedRoutineAuto", group = "Autonomous")
 public class TuneTests extends CommandOpMode {
 
     private Follower follower;
+    private Masq robot;
     Path forwardPath = Paths.line(Pose.zero(), new Pose(24, 0, 0)).constant(0);
 
     Path backPath = Paths.line(new Pose(24, 0, 0), Pose.zero()).constant(0);
@@ -39,7 +38,8 @@ public class TuneTests extends CommandOpMode {
     @Override
     public void initialize() {
         follower = Constants.create(hardwareMap);
-        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry(), PanelsTelemetry.INSTANCE.getFtcTelemetry());
+        robot = new Masq(hardwareMap, telemetry, false);
+        telemetry = robot.telemetry;
         follower.setPose(Pose.zero());
 
     }

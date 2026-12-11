@@ -24,12 +24,6 @@ public class colorSensor extends SubsystemBase {
     private ElementType lastValidType = ElementType.NONE;
     private int flickCount = 0;
 
-    // Read once per loop in periodic(); everything else uses these cached values
-    private int red, green, blue;
-    private BallColor ballColor = BallColor.UNKNOWN;
-    private ElementType detectedType = ElementType.NONE;
-    private double lightPosition = Double.NaN;
-
     public enum ElementType {
         NECTAR('n'),
         POLLON('p'),
@@ -57,27 +51,11 @@ public class colorSensor extends SubsystemBase {
         indicatorLight = hardwareMap.get(Servo.class, "indicatorLight");
     }
 
-    /** Runs once per loop, before commands: the only place the sensor is read. */
-    @Override
-    public void periodic() {
-        red = colorSensor.red();
-        green = colorSensor.green();
-        blue = colorSensor.blue();
-        ballColor = classify(red, green, blue);
-        detectedType = filterDetectedType(ballColor);
-    }
-
-    /** This loop's ball color (cached, no sensor read). */
     public BallColor getBallColor() {
-        return ballColor;
-    }
+        int red = colorSensor.red();
+        int green = colorSensor.green();
+        int blue = colorSensor.blue();
 
-    /** This loop's element after the flicker filter (cached, no sensor read). */
-    public ElementType getDetectedType() {
-        return detectedType;
-    }
-
-    private static BallColor classify(int red, int green, int blue) {
         if (red < 100 && green < 100 && blue < 100) {
             return BallColor.UNKNOWN;
         } else if ((red > 575 && green > 1175 && blue > 475) || (red > 400 && green > 1500 && blue > 800)) {
@@ -105,26 +83,26 @@ public class colorSensor extends SubsystemBase {
         }
     }
 
-    /** Called once per loop from periodic(), so the flicker count is in loops. */
-    private ElementType filterDetectedType(BallColor ballColor) {
+    public ElementType getDetectedType() {
+        BallColor ballColor = getBallColor();
         ElementType detected;
 
         switch (ballColor) {
             case RED_NECTAR:
-                setLight(COLOR_RED);
+                indicatorLight.setPosition(COLOR_RED);
                 detected = ElementType.NECTAR;
                 break;
             case BLUE_NECTAR:
-                setLight(COLOR_BLUE);
+                indicatorLight.setPosition(COLOR_BLUE);
                 detected = ElementType.NECTAR;
                 break;
             case POLLEN:
-                setLight(COLOR_YELLOW);
+                indicatorLight.setPosition(COLOR_YELLOW);
                 detected = ElementType.POLLON;
                 break;
             case UNKNOWN:
             default:
-                setLight(LIGHT_OFF);
+                indicatorLight.setPosition(LIGHT_OFF);
                 detected = ElementType.NONE;
                 break;
         }
@@ -147,20 +125,16 @@ public class colorSensor extends SubsystemBase {
         return detected;
     }
 
-    /** Only writes the light when the color changes, so the servo isn't written every loop. */
-    private void setLight(double position) {
-        if (position != lightPosition) {
-            indicatorLight.setPosition(position);
-            lightPosition = position;
-        }
-    }
-
-    /** Telemetry only: uses this loop's cached reading instead of reading the sensor again. */
     public void detectColor() {
+        ElementType type = getDetectedType();
+        BallColor ballColor = getBallColor();
         double distanceCm = distanceSensor.getDistance(DistanceUnit.CM);
+        int red = colorSensor.red();
+        int green = colorSensor.green();
+        int blue = colorSensor.blue();
 
         telemetry.addData("Detected Ball Color", ballColor.name());
-        telemetry.addData("Detected Element", detectedType.name());
+        telemetry.addData("Detected Element", type.name());
         telemetry.addData("Distance (cm)", "%.1f", distanceCm);
         telemetry.addData("Raw RGB", "R:%d  G:%d  B:%d", red, green, blue);
     }

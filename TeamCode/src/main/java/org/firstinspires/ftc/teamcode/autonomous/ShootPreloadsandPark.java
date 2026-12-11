@@ -21,11 +21,10 @@ public class ShootPreloadsandPark extends CommandOpMode {
     private Masq robot;
     private Pose parkPose = new Pose(-87, -45, 0);
 
-    private Path parkPath = Paths.through(
-            Pose.zero(),
-            new Pose(-32, -32, 0),
-            parkPose
-    ).linear(0, 0);
+
+    private final Pose point1 = new Pose(-60, -67, Math.toRadians(60));
+
+    Path path1 = Paths.line(Pose.zero(), point1).linear(0,60);
 
     private boolean scheduled = false;
 
@@ -54,9 +53,10 @@ public class ShootPreloadsandPark extends CommandOpMode {
             schedule(new SequentialCommandGroup(
 
                     // hold 1250 RPM, feed whenever at speed, stop 3.5 s after the first shot
-                    new ShootCommand(robot, 1250, 3500),
-
-                    new FollowPathCommand(follower, parkPath),
+                    new ShootCommand(robot, 1250, 3500).withTimeout(6000),
+                    new InstantCommand(() -> robot.intake.setIntake(0)),
+                    new InstantCommand(() -> robot.transfer.setTransfer(0)),
+                    new FollowPathCommand(follower, path1),
                     new InstantCommand(() -> follower.hold(parkPose))
             ));
             scheduled = true;

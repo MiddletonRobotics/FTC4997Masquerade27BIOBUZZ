@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Masq;
 @Config
 @Configurable
 public class ShootCommand extends CommandBase {
-    public static double AT_SPEED_TOLERANCE_RPM = 50.0;
+    public static double AT_SPEED_TOLERANCE_RPM = 100.0;
 
     private final Masq robot;
     private final double rpm;

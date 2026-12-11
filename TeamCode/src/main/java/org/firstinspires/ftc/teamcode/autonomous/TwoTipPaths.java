@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.autonomous;
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
-import com.bylazar.telemetry.PanelsTelemetry;
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -13,12 +10,14 @@ import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 
+import org.firstinspires.ftc.teamcode.subsystems.Masq;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 @Autonomous(name = "TwoTipPaths", group = "Autonomous")
 public class TwoTipPaths extends CommandOpMode {
 
     private Follower follower;
+    private Masq robot;
 
     // Poses
     private final Pose start = new Pose(56, 8, Math.toRadians(270));
@@ -53,7 +52,8 @@ public class TwoTipPaths extends CommandOpMode {
     @Override
     public void initialize() {
         follower = Constants.create(hardwareMap);
-        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry(), PanelsTelemetry.INSTANCE.getFtcTelemetry());
+        robot = new Masq(hardwareMap, telemetry, false);
+        telemetry = robot.telemetry;
         follower.setPose(start);
     }
 
