@@ -11,9 +11,9 @@ import com.seattlesolvers.solverslib.command.button.Trigger;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
-import org.firstinspires.ftc.teamcode.Commands.drivetraincontroller;
-import org.firstinspires.ftc.teamcode.Commands.shooterController;
-import org.firstinspires.ftc.teamcode.Subsystems.Masq;
+import org.firstinspires.ftc.teamcode.commands.drivetraincontroller;
+import org.firstinspires.ftc.teamcode.commands.shooterController;
+import org.firstinspires.ftc.teamcode.subsystems.Masq;
 
 /*
 Wiring:
