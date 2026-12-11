@@ -5,15 +5,22 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.StartEndCommand;
-
+import com.seattlesolvers.solverslib.command.button.GamepadButton;
 import com.seattlesolvers.solverslib.command.button.Trigger;
-
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
-import org.firstinspires.ftc.teamcode.commands.drivetraincontroller;
-import org.firstinspires.ftc.teamcode.commands.shooterController;
-import org.firstinspires.ftc.teamcode.subsystems.Masq;
+import org.firstinspires.ftc.teamcode.commands.DrivetrainController;
+import org.firstinspires.ftc.teamcode.commands.ShooterController;
+import org.firstinspires.ftc.teamcode.subsystems.Depollonator;
+import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
+import org.firstinspires.ftc.teamcode.subsystems.Gate;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.Transfer;
+import org.firstinspires.ftc.teamcode.subsystems.colorSensor;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 /*
 Wiring:
@@ -38,47 +45,80 @@ Motors:
 
  */
 
-
 @Config
 @Configurable
 public class Controls {
-    private final GamepadEx driver1;
-    private final GamepadEx driver2;
-    private final Masq robot;
-
-    private final Trigger intake;
-    private final Trigger outtake;
-    private final Trigger transferin;
-    private final Trigger transferout;
-
-    private final Trigger depollonate;
-    private final Trigger toggleshooter;
-    private final boolean colorsensor = true;
-    private final Trigger colorsensormaybe;
-
+    // constants
     private static double shooter_rpm_pollon = 2200;
     private static double shooter_rpm_nectar = 3350;
+    private static final boolean COLOR_SENSOR_ENABLED = true;
 
-    private final Trigger shooterspeedup;
-    private final Trigger shooterspeeddown;
+    private final GamepadEx driver1;
+    private final GamepadEx driver2;
+    private final Drivetrain drivetrain;
+    private final Intake intake;
+    private final Transfer transfer;
+    private final Shooter shooter;
+    private final Depollonator depollonator;
+    private final Gate gate;
+    private final colorSensor sensor;
+    private final Telemetry telemetry;
 
-    public Controls(GamepadEx driver1, GamepadEx driver2, Masq robot) {
+    // DRIVER 1
+    // Intake
+    private final GamepadButton intakeIn;
+    private final GamepadButton intakeOut;
+
+    // DRIVER 2
+    // Transfer
+    private final GamepadButton transferIn;
+    private final GamepadButton transferOut;
+
+    // depollonate
+    private final GamepadButton depollonateToggle;
+
+    // shooter
+    private final GamepadButton gateToggle;
+    private final GamepadButton shooterSpeedUp;
+    private final GamepadButton shooterSpeedDown;
+
+    // MISC
+    private final Trigger colorSensorActive;
+
+    public Controls(GamepadEx driver1, GamepadEx driver2,
+                    Drivetrain drivetrain, Intake intake, Transfer transfer, Shooter shooter,
+                    Depollonator depollonator, Gate gate, colorSensor sensor, Telemetry telemetry) {
         this.driver1 = driver1;
         this.driver2 = driver2;
-        this.robot = robot;
+        this.drivetrain = drivetrain;
+        this.intake = intake;
+        this.transfer = transfer;
+        this.shooter = shooter;
+        this.depollonator = depollonator;
+        this.gate = gate;
+        this.sensor = sensor;
+        this.telemetry = telemetry;
 
-      //  shooterpollon = new Trigger(() -> driver2.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.5);
-     //   shooternectar = new Trigger(() -> driver2.getTrigger(GamepadKeys.Trigger.LEFT_TRIGGER)>0.5);
+        // DRIVER 1
+        // intake
+        intakeIn = new GamepadButton(driver1, GamepadKeys.Button.RIGHT_BUMPER);
+        intakeOut = new GamepadButton(driver1, GamepadKeys.Button.LEFT_BUMPER);
 
-        intake = new Trigger(() -> driver1.getButton(GamepadKeys.Button.RIGHT_BUMPER));
-        outtake = new Trigger(() -> driver1.getButton(GamepadKeys.Button.LEFT_BUMPER));
-        transferin = new Trigger(() -> driver2.getButton(GamepadKeys.Button.CROSS));
-        transferout = new Trigger(() -> driver2.getButton(GamepadKeys.Button.TRIANGLE));
-        depollonate = new Trigger(() -> driver2.getButton(GamepadKeys.Button.DPAD_LEFT));
-        toggleshooter = new Trigger(() -> driver2.getButton(GamepadKeys.Button.DPAD_RIGHT));
-        shooterspeedup = new Trigger(()-> driver2.getButton(GamepadKeys.Button.DPAD_UP));
-        shooterspeeddown = new Trigger(()-> driver2.getButton(GamepadKeys.Button.DPAD_DOWN));
-        colorsensormaybe = new Trigger(()-> colorsensor);
+        // DRIVER 2
+        // transfer
+        transferIn = new GamepadButton(driver2, GamepadKeys.Button.CROSS);
+        transferOut = new GamepadButton(driver2, GamepadKeys.Button.TRIANGLE);
+
+        // depollonate
+        depollonateToggle = new GamepadButton(driver2, GamepadKeys.Button.DPAD_LEFT);
+
+        // shooter
+        gateToggle = new GamepadButton(driver2, GamepadKeys.Button.DPAD_RIGHT);
+        shooterSpeedUp = new GamepadButton(driver2, GamepadKeys.Button.DPAD_UP);
+        shooterSpeedDown = new GamepadButton(driver2, GamepadKeys.Button.DPAD_DOWN);
+
+        // MISC
+        colorSensorActive = new Trigger(() -> COLOR_SENSOR_ENABLED);
     }
 
     public double getShooterRpmPollon() {
@@ -89,58 +129,62 @@ public class Controls {
         return shooter_rpm_nectar;
     }
 
-    public void ControlMap() {
-        depollonate.whenActive(new InstantCommand(() -> robot.depollonator.toggle()));
-        toggleshooter.whenActive(new InstantCommand(() -> robot.gate.toggle()));
- /*       shooterspeedup.whenActive(new InstantCommand(()-> shooter_rpm_nectar = shooter_rpm_nectar + 100)
-                .alongWith(new InstantCommand(()-> shooter_rpm_pollon = shooter_rpm_pollon + 100)));
-        shooterspeeddown.whenActive(new InstantCommand(()-> shooter_rpm_pollon = shooter_rpm_pollon - 100)
-                .alongWith(new InstantCommand(()->shooter_rpm_nectar = shooter_rpm_nectar - 100)));
-        shooterpollon.whileActiveContinuous(new StartEndCommand(
-                () -> robot.shooter.setVelocity(shooter_rpm_pollon),
-                () -> robot.shooter.stop(),
-                robot.shooter
+    public void controlMap() {
+        // DRIVER 1
+        // intake
+        intakeIn.whileActiveContinuous(new StartEndCommand(
+                () -> intake.setIntake(1),
+                () -> intake.setIntake(0),
+                intake
         ));
-        shooternectar.whileActiveContinuous(new StartEndCommand(
-                () -> robot.shooter.setVelocity(shooter_rpm_nectar),
-                () -> robot.shooter.stop(),
-                robot.shooter
-        ));*/
-        intake.whileActiveContinuous(new StartEndCommand(
-                ()-> robot.intake.setIntake(1),
-                ()-> robot.intake.setIntake(0),
-                robot.intake
+        intakeOut.whileActiveContinuous(new StartEndCommand(
+                () -> intake.setIntake(-1),
+                () -> intake.setIntake(0),
+                intake
         ));
-        outtake.whileActiveContinuous(new StartEndCommand(
-                ()-> robot.intake.setIntake(-1),
-                ()-> robot.intake.setIntake(0),
-                robot.intake
-        ));
-        transferin.whileActiveContinuous(new StartEndCommand(
-                ()-> robot.transfer.setTransfer(1),
-                ()-> robot.transfer.setTransfer(0),
-                robot.transfer
-        ));
-        transferout.whileActiveContinuous(new StartEndCommand(
-                ()-> robot.transfer.setTransfer(-1),
-                ()-> robot.transfer.setTransfer(0),
-                robot.transfer
-        ));
-        colorsensormaybe.whileActiveContinuous(new RunCommand(()-> robot.colorSensor.detectColor()));
 
+        // DRIVER 2
+        // transfer
+        transferIn.whileActiveContinuous(new StartEndCommand(
+                () -> transfer.setTransfer(1),
+                () -> transfer.setTransfer(0),
+                transfer
+        ));
+        transferOut.whileActiveContinuous(new StartEndCommand(
+                () -> transfer.setTransfer(-1),
+                () -> transfer.setTransfer(0),
+                transfer
+        ));
+
+        // depollonate
+        depollonateToggle.whenPressed(new InstantCommand(depollonator::toggle));
+
+        // shooter
+        gateToggle.whenPressed(new InstantCommand(gate::toggle));
+        /*
+        shooterSpeedUp.whenPressed(new InstantCommand(() -> {
+            shooter_rpm_nectar += 100;
+            shooter_rpm_pollon += 100;
+        }));
+        shooterSpeedDown.whenPressed(new InstantCommand(() -> {
+            shooter_rpm_nectar -= 100;
+            shooter_rpm_pollon -= 100;
+        }));
+        */
+
+        // MISC
+        colorSensorActive.whileActiveContinuous(new RunCommand(sensor::detectColor));
     }
-    public void configureDefaultCommands () {
-        robot.drivetrain.setDefaultCommand(new drivetraincontroller(
-                robot.drivetrain,
+
+    public void configureDefaultCommands() {
+        drivetrain.setDefaultCommand(new DrivetrainController(
+                drivetrain,
                 () -> driver1.getLeftY(),
                 () -> driver1.getRightX(),
                 () -> driver1.getLeftX()
         ));
-        robot.shooter.setDefaultCommand(new shooterController(
-                robot, driver1, driver2, this
+        shooter.setDefaultCommand(new ShooterController(
+                shooter, transfer, gate, sensor, telemetry, driver1, driver2, this
         ));
     }
 }
-
-
-

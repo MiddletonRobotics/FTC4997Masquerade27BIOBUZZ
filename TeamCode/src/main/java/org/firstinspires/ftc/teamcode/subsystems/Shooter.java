@@ -43,9 +43,6 @@ public class Shooter extends SubsystemBase {
     private final ElapsedTime integralTimer = new ElapsedTime();
     private double targetRpm = 0.0;
     private double integralBiasRpm = 0.0;
-    // Integral only runs after the flywheel has reached the target once since starting, so it can't
-    // wind up during spin-up and overshoot
-    private boolean reachedTarget = false;
 
     public Shooter(final HardwareMap hMap, Telemetry telemetry) {
         shooter_left = new MotorEx(hMap, "shooter_left", Motor.GoBILDA.BARE);
@@ -78,10 +75,9 @@ public class Shooter extends SubsystemBase {
         double dt = Math.min(integralTimer.seconds(), 0.1);
         integralTimer.reset();
         double error = targetRpm - getRPM();
-        if (targetRpm > 0 && error <= 0) {
-            reachedTarget = true;
-        }
-        if (targetRpm > 0 && ki > 0 && reachedTarget && Math.abs(error) < I_ZONE_RPM) {
+        // Only integrate near the target: I_ZONE_RPM keeps it from winding up during spin-up,
+        // while still correcting a wheel that settles a little below (or above) the target
+        if (targetRpm > 0 && ki > 0 && Math.abs(error) < I_ZONE_RPM) {
             integralBiasRpm += ki * error * dt;
             integralBiasRpm = Math.max(-I_MAX_RPM, Math.min(I_MAX_RPM, integralBiasRpm));
         } else if (targetRpm <= 0 || ki <= 0) {
@@ -105,7 +101,8 @@ public class Shooter extends SubsystemBase {
             return;
         }
         if (rpm != targetRpm) {
-            reachedTarget = false;
+            // the old correction belonged to the old speed
+            integralBiasRpm = 0.0;
         }
         targetRpm = rpm;
         double tps = rpmToTicksPerSecond(rpm + integralBiasRpm);
@@ -144,7 +141,6 @@ public class Shooter extends SubsystemBase {
     public void set(double power) {
         targetRpm = 0.0;
         integralBiasRpm = 0.0;
-        reachedTarget = false;
         shooter_left.setRunMode(Motor.RunMode.RawPower);
         shooter_right.setRunMode(Motor.RunMode.RawPower);
         shooter_left.set(power);

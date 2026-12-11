@@ -5,13 +5,21 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
 import org.firstinspires.ftc.teamcode.Controls;
-import org.firstinspires.ftc.teamcode.subsystems.Masq;
+import org.firstinspires.ftc.teamcode.subsystems.Gate;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 import org.firstinspires.ftc.teamcode.subsystems.colorSensor;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 import java.util.LinkedList;
 
-public class shooterController extends CommandBase {
-    private final Masq robot;
+public class ShooterController extends CommandBase {
+    private final Shooter shooter;
+    private final Transfer transfer;
+    private final Gate gate;
+    private final colorSensor sensor;
+    private final Telemetry telemetry;
     private final GamepadEx driver1;
     private final GamepadEx driver2;
     private final Controls controls;
@@ -26,8 +34,13 @@ public class shooterController extends CommandBase {
     private static final int SAME_COLOR_THRESHOLD = 8;
     private boolean lastSquareState = false;
 
-    public shooterController(Masq robot, GamepadEx driver1, GamepadEx driver2, Controls controls) {
-        this.robot = robot;
+    public ShooterController(Shooter shooter, Transfer transfer, Gate gate, colorSensor sensor, Telemetry telemetry,
+                             GamepadEx driver1, GamepadEx driver2, Controls controls) {
+        this.shooter = shooter;
+        this.transfer = transfer;
+        this.gate = gate;
+        this.sensor = sensor;
+        this.telemetry = telemetry;
         this.driver1 = driver1;
         this.driver2 = driver2;
         this.controls = controls;
@@ -38,7 +51,7 @@ public class shooterController extends CommandBase {
         queue.add('p');
         queue.add('p');
 
-        addRequirements(robot.shooter);
+        addRequirements(shooter);
     }
 
     public void popQueue() {
@@ -48,16 +61,16 @@ public class shooterController extends CommandBase {
                 queue.removeFirst();
             }
             // UNCOMMENT WHEN SHOOTER IS TUNED:
-            // robot.gate.close();
+            // gate.close();
             if (queue.isEmpty()) {
-                robot.shooter.set(0);
+                shooter.set(0);
             }
         }
     }
 
     @Override
     public void execute() {
-        colorSensor.ElementType currentDetected = robot.colorSensor.getDetectedType();
+        colorSensor.ElementType currentDetected = sensor.getDetectedType();
 
         // 1-frame confirmation filter to catch fast-moving elements through transfer
         if (currentDetected == pendingDetectedType) {
@@ -95,12 +108,12 @@ public class shooterController extends CommandBase {
         }
         lastDetectedType = confirmedDetected;
 
-        robot.telemetry.addData("Shooter Queue", queue.toString());
-        robot.telemetry.addData("Queue Size", queue.size());
-        robot.telemetry.addData("Sensor Detected", currentDetected.name());
-        robot.telemetry.addData("Confirmed Detected", confirmedDetected.name());
+        telemetry.addData("Shooter Queue", queue.toString());
+        telemetry.addData("Queue Size", queue.size());
+        telemetry.addData("Sensor Detected", currentDetected.name());
+        telemetry.addData("Confirmed Detected", confirmedDetected.name());
 
-        if (robot.transfer.getTransferPower() < 0 || driver2.getButton(GamepadKeys.Button.TRIANGLE) || driver2.getButton(GamepadKeys.Button.CIRCLE)) {
+        if (transfer.getTransferPower() < 0 || driver2.getButton(GamepadKeys.Button.TRIANGLE) || driver2.getButton(GamepadKeys.Button.CIRCLE)) {
             queue.clear();
         }
 
@@ -115,35 +128,35 @@ public class shooterController extends CommandBase {
         boolean leftBumperActive = driver2.getButton(GamepadKeys.Button.LEFT_BUMPER);
 
         if (leftBumperActive) {
-            robot.shooter.setVelocity(controls.getShooterRpmNectar());
+            shooter.setVelocity(controls.getShooterRpmNectar());
         } else if (rightBumperActive) {
-            robot.shooter.setVelocity(controls.getShooterRpmPollon());
+            shooter.setVelocity(controls.getShooterRpmPollon());
         } else if (rightTriggerActive) {
             if (queue.isEmpty()) {
                 // UNCOMMENT WHEN SHOOTER IS TUNED:
-                // robot.gate.close();
-                robot.shooter.set(0);
+                // gate.close();
+                shooter.set(0);
             } else {
                 char currentelement = queue.getFirst();
                 double targetRpm = (currentelement == 'n') ?
                         controls.getShooterRpmNectar() : controls.getShooterRpmPollon();
 
-                robot.shooter.setVelocity(targetRpm);
+                shooter.setVelocity(targetRpm);
 
                 // UNCOMMENT WHEN SHOOTER VELOCITY IS TUNED (AUTOMATIC STABLE SPEED GATE OPENING):
                 /*
-                boolean stable = robot.shooter.isSpeedStable(targetRpm, 50.0);
+                boolean stable = shooter.isSpeedStable(targetRpm, 50.0);
                 if (stable) {
-                    robot.gate.open();
+                    gate.open();
                 } else {
-                    robot.gate.close();
+                    gate.close();
                 }
                 */
             }
         } else {
             // UNCOMMENT WHEN SHOOTER IS TUNED:
-            // robot.gate.close();
-            robot.shooter.set(0);
+            // gate.close();
+            shooter.set(0);
         }
     }
 }
