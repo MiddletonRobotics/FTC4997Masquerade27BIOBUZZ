@@ -52,7 +52,9 @@ public class Controls {
     private final Trigger transferout;
 
     private final Trigger depollonate;
+    private final Trigger toggleshooter;
     private final boolean colorsensor = true;
+    private final Trigger colorsensormaybe;
 
     private static double shooter_rpm_pollon = 2200;
     private static double shooter_rpm_nectar = 3350;
@@ -65,13 +67,18 @@ public class Controls {
         this.driver2 = driver2;
         this.robot = robot;
 
+      //  shooterpollon = new Trigger(() -> driver2.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.5);
+     //   shooternectar = new Trigger(() -> driver2.getTrigger(GamepadKeys.Trigger.LEFT_TRIGGER)>0.5);
+
         intake = new Trigger(() -> driver1.getButton(GamepadKeys.Button.RIGHT_BUMPER));
         outtake = new Trigger(() -> driver1.getButton(GamepadKeys.Button.LEFT_BUMPER));
         transferin = new Trigger(() -> driver2.getButton(GamepadKeys.Button.CROSS));
         transferout = new Trigger(() -> driver2.getButton(GamepadKeys.Button.TRIANGLE));
         depollonate = new Trigger(() -> driver2.getButton(GamepadKeys.Button.DPAD_LEFT));
+        toggleshooter = new Trigger(() -> driver2.getButton(GamepadKeys.Button.DPAD_RIGHT));
         shooterspeedup = new Trigger(()-> driver2.getButton(GamepadKeys.Button.DPAD_UP));
         shooterspeeddown = new Trigger(()-> driver2.getButton(GamepadKeys.Button.DPAD_DOWN));
+        colorsensormaybe = new Trigger(()-> colorsensor);
     }
 
     public double getShooterRpmPollon() {
@@ -84,10 +91,21 @@ public class Controls {
 
     public void ControlMap() {
         depollonate.whenActive(new InstantCommand(() -> robot.depollonator.toggle()));
-        shooterspeedup.whenActive(new InstantCommand(()-> shooter_rpm_nectar = 1.1*shooter_rpm_nectar)
-                .alongWith(new InstantCommand(()-> shooter_rpm_pollon = 1.1*shooter_rpm_pollon)));
-        shooterspeeddown.whenActive(new InstantCommand(()-> shooter_rpm_pollon = 0.9*shooter_rpm_pollon)
-                .alongWith(new InstantCommand(()->shooter_rpm_nectar = 0.9*shooter_rpm_nectar)));
+        toggleshooter.whenActive(new InstantCommand(() -> robot.gate.toggle()));
+ /*       shooterspeedup.whenActive(new InstantCommand(()-> shooter_rpm_nectar = shooter_rpm_nectar + 100)
+                .alongWith(new InstantCommand(()-> shooter_rpm_pollon = shooter_rpm_pollon + 100)));
+        shooterspeeddown.whenActive(new InstantCommand(()-> shooter_rpm_pollon = shooter_rpm_pollon - 100)
+                .alongWith(new InstantCommand(()->shooter_rpm_nectar = shooter_rpm_nectar - 100)));
+        shooterpollon.whileActiveContinuous(new StartEndCommand(
+                () -> robot.shooter.setVelocity(shooter_rpm_pollon),
+                () -> robot.shooter.stop(),
+                robot.shooter
+        ));
+        shooternectar.whileActiveContinuous(new StartEndCommand(
+                () -> robot.shooter.setVelocity(shooter_rpm_nectar),
+                () -> robot.shooter.stop(),
+                robot.shooter
+        ));*/
         intake.whileActiveContinuous(new StartEndCommand(
                 ()-> robot.intake.setIntake(1),
                 ()-> robot.intake.setIntake(0),
@@ -108,6 +126,7 @@ public class Controls {
                 ()-> robot.transfer.setTransfer(0),
                 robot.transfer
         ));
+        colorsensormaybe.whileActiveContinuous(new RunCommand(()-> robot.colorSensor.detectColor()));
 
     }
     public void configureDefaultCommands () {
